@@ -8,6 +8,8 @@ description:
 parent: ../micep/_common.yaml
 module: cross_encoders_training.experiment
 export_trained_models: true
+# No mocked modules: the model export needs the real torch
+pre_experiment: ""
 nb_repetitions: 2
 
 base: jhu-clsp/mmBERT-small
@@ -23,9 +25,26 @@ learner:
         batch_size: 256
         lr: 3e-5
         re_no_l2_regularization: ['\.bias$', '(?i)norm']
-    requirements: duration=20h & cpu(cores=16, mem=10G) & cuda(mem=50G) * 2
+    # A training job that reaches its walltime fails: launch the same config again, it restarts
+    # from its last checkpoint.
+    requirements: duration=2d & cpu(cores=16, mem=10G) & cuda(mem=50G)
 
 evaluation:
     in_domain: false
     datasets:
         - miracl # EN, ES, FR, DE (dev)
+
+# Jean Zay (H100) resources. mem=50G: more than a V100 (32G), so every GPU job lands on an 80G card.
+# 66 small NanoBEIR indexes (a short walltime starts sooner), and the 4 MIRACL ones if
+# splade_first_stage.yaml has not built them
+indexation:
+    requirements: duration=2h & cpu(cores=16, mem=20G) & cuda(mem=50G)
+    long_evals: ["miracl"]
+    long_requirements: duration=2d & cpu(cores=16, mem=20G) & cuda(mem=50G)
+
+retrieval:
+    requirements: duration=4h & cpu(cores=16) & cuda(mem=50G)
+
+# No internet on the Jean Zay compute nodes: download and build the stores while planning
+preprocessing:
+    blocking_download: true

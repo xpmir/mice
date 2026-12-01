@@ -141,8 +141,9 @@ def test_mmicep_phases_mirror_micep():
         assert cfg["n_interaction_layers"] == 4
     assert phase2["from_experiment"] == phase1["id"]
     assert phase2["doc_bottleneck_dim"] == 128
-    assert phase2["freeze_bottom_layers_phase1"] is True
+    assert phase2["freeze_bottom_layers"] is True
     assert phase2["freeze_top_layers"] is False
     assert phase2["evaluation"]["eval_checkpoint"] == ["last", "best"]
-    assert phase2["use_plaid"] is True
+    # Re-ranking only for the moment, no FastPLAID index
+    assert phase2["use_plaid"] is False
     assert phase2["plaid"]["n_bits"] == 4

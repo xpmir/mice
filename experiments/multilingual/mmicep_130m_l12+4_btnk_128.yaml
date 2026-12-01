@@ -10,7 +10,7 @@ pre_experiment: ""
 
 from_experiment: train_mmicep_130m_l12+4
 doc_bottleneck_dim: 128
-freeze_bottom_layers_phase1: true
+freeze_bottom_layers: true
 freeze_top_layers: false
 
 learner:
@@ -21,15 +21,17 @@ learner:
         num_warmup_steps: 20000
         lr: 1.5e-5
         batch_size: 256
-    requirements: duration=20h & cpu(cores=16, mem=10G) & cuda(mem=50G) * 4
+    # A training job that reaches its walltime fails: launch the same config again, it restarts
+    # from its last checkpoint.
+    requirements: duration=2d & cpu(cores=16, mem=10G) & cuda(mem=50G)
 
 # TODO: same path as in mmicep_130m_l12+4.yaml
-base: TODO/path/to/train_mmbert_small_reranker/results/models/cross-encoder-mmBERT-small
+base: TODO/path/to/train_mmbert_small_reranker/results/models/cross-encoder-jhu-clsp-mmBERT-small
 n_contextualization_layers: 12
 n_interaction_layers: 4
 
-# FastPLAID evaluation on top of the splade-v3 first stage
-use_plaid: true
+# Re-ranking of the splade-v3 first stage only: no FastPLAID evaluation (and no index) for the moment
+use_plaid: false
 plaid:
     n_bits: 4
 
@@ -45,3 +47,15 @@ grid_search:
     learner.optimization.lr:
                         - 1.5e-5
                         - 5e-5
+
+# Jean Zay (H100) resources. mem=50G: more than a V100 (32G), so every GPU job lands on an 80G card.
+# SPLADE (and PLAID) indexes, MIRACL EN has 33M passages
+indexation:
+    requirements: duration=2d & cpu(cores=16, mem=20G) & cuda(mem=50G)
+
+retrieval:
+    requirements: duration=4h & cpu(cores=16) & cuda(mem=50G)
+
+# No internet on the Jean Zay compute nodes: download and build the stores while planning
+preprocessing:
+    blocking_download: true

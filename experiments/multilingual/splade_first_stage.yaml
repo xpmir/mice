@@ -18,3 +18,15 @@ evaluation:
     in_domain: false
     datasets:
         - miracl # EN, ES, FR, DE (dev). MLDR is registered too ("mldr"), not evaluated for the moment
+
+# Jean Zay (H100) resources. mem=50G: more than a V100 (32G), so every GPU job lands on an 80G card.
+# SPLADE (and PLAID) indexes, MIRACL EN has 33M passages
+indexation:
+    requirements: duration=2d & cpu(cores=16, mem=20G) & cuda(mem=50G)
+
+retrieval:
+    requirements: duration=4h & cpu(cores=16) & cuda(mem=50G)
+
+# No internet on the Jean Zay compute nodes: download and build the stores while planning
+preprocessing:
+    blocking_download: true

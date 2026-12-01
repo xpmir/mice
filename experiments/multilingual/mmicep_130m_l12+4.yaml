@@ -5,6 +5,8 @@ description:
     Mirrors ../micep/micev2_ettin_150m_l12+4_v3.yaml
 parent: ../micep/_common_mice_v3.yaml
 export_trained_models: true
+# No mocked modules: the model export needs the real torch
+pre_experiment: ""
 
 learner:
     loss: MSE_lighton_multilingual
@@ -14,13 +16,15 @@ learner:
         num_warmup_steps: 20000
         lr: 1.5e-5
         batch_size: 192
-    requirements: duration=20h & cpu(cores=16, mem=10G) & cuda(mem=50G) * 4
+    # A training job that reaches its walltime fails: launch the same config again, it restarts
+    # from its last checkpoint.
+    requirements: duration=2d & cpu(cores=16, mem=10G) & cuda(mem=50G)
 
 nb_repetitions: 2
 
 # TODO: path of the model exported by train_mmbert_small_reranker
 # (<workspace>/experiments/train_mmbert_small_reranker/<run>/results/models/<name>)
-base: TODO/path/to/train_mmbert_small_reranker/results/models/cross-encoder-mmBERT-small
+base: TODO/path/to/train_mmbert_small_reranker/results/models/cross-encoder-jhu-clsp-mmBERT-small
 n_contextualization_layers: 12 # mmBERT-small has 22 layers, as ettin-150m
 n_interaction_layers: 4
 
@@ -34,3 +38,15 @@ grid_search:
     learner.optimization.lr:
                         - 1.5e-5
                         - 5e-5
+
+# Jean Zay (H100) resources. mem=50G: more than a V100 (32G), so every GPU job lands on an 80G card.
+# SPLADE (and PLAID) indexes, MIRACL EN has 33M passages
+indexation:
+    requirements: duration=2d & cpu(cores=16, mem=20G) & cuda(mem=50G)
+
+retrieval:
+    requirements: duration=4h & cpu(cores=16) & cuda(mem=50G)
+
+# No internet on the Jean Zay compute nodes: download and build the stores while planning
+preprocessing:
+    blocking_download: true
