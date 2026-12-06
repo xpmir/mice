@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "experimaestro-ir[neural]",
-    "experimaestro>=2.1.0",
+    "experimaestro>=2.1.0,<4",
     "datamaestro",
     "datamaestro-ir",
     "ir-datasets",
