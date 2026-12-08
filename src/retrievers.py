@@ -1,5 +1,6 @@
 """This file contains utilities for building Retrievers that can be used in various experiments"""
 
+import re
 from typing import Any, Dict, List, Optional
 from experimaestro import Launcher, stop_tags
 from datamaestro_ir.data import Documents
@@ -20,6 +21,29 @@ import logging
 logger = logging.getLogger(__name__)
 
 ### Factories for bm25, Splade, and PLAID retrievers
+
+# BM25 analyzer of the multilingual evaluation corpora (MIRACL, MLDR): Snowball
+# stemmer and stop words of the corpus language. English corpora, and every other
+# collection, keep the builder defaults (Lucene EnglishAnalyzer: Porter, English
+# stop words), so their BM25 indexes are unchanged.
+BM25_LANGUAGES = {
+    "es": "spanish",
+    "fr": "french",
+    "de": "german",
+    "it": "italian",
+    "pt": "portuguese",
+}
+_MULTILINGUAL_DOCUMENTS_ID = re.compile(
+    r"^(?:io\.github\.project-miracl|co\.huggingface\.datasets\.mldr)\.([a-z]+)\."
+)
+
+
+def bm25_analyzer(documents: Documents) -> Dict[str, str]:
+    """BOWSparseRetrieverIndexBuilder analyzer parameters for this collection"""
+    match = _MULTILINGUAL_DOCUMENTS_ID.match(documents.id or "")
+    if match is None or match.group(1) not in BM25_LANGUAGES:
+        return {}
+    return {"language": BM25_LANGUAGES[match.group(1)], "stemmer": "snowball"}
 
 
 def plaid_retriever(
@@ -151,9 +175,13 @@ def bm25_retriever(
 
     # -----The baseline------
 
+    analyzer = bm25_analyzer(documents)
+    if analyzer:
+        logger.info("BM25 analyzer for %s: %s", documents.id, analyzer)
     bow_index = BOWSparseRetrieverIndexBuilder.C(
         documents=documents,
         max_docs=cfg.indexation.max_indexed,
+        **analyzer,
     ).submit(launcher=launcher_index)
 
     retriever = BOWRetriever.C(

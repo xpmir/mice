@@ -1,0 +1,34 @@
+id: eval_bm25_first_stage_miracl
+title: "mMICE-P-130m: BM25 first-stage ceiling"
+description:
+    First stage alone (no reranker) on the multilingual evaluation sets,
+    recall@100 and nDCG@10. Baseline to compare with splade_first_stage.yaml.
+    Non-English corpora use the Snowball stemmer and stop words of their language
+    (retrievers.bm25_analyzer), English the Lucene EnglishAnalyzer defaults.
+
+parent: ../micep/_common_eval.yaml
+module: Evaluation.experiment
+pre_experiment: pre_experiment
+
+# First stage: BM25, top-100 (retrieval.k inherited)
+retriever: bm25
+
+include_recall_100: true
+save_runs: true
+
+evaluation:
+    in_domain: false
+    datasets:
+        - miracl # EN, ES, FR, DE (dev)
+
+# Same Jean Zay resources as splade_first_stage.yaml. BM25 itself needs no GPU,
+# but these requirements are known to find a launcher on Jean Zay.
+indexation:
+    requirements: duration=2d & cpu(cores=16, mem=20G) & cuda(mem=50G)
+
+retrieval:
+    requirements: duration=4h & cpu(cores=16) & cuda(mem=50G)
+
+# No internet on the Jean Zay compute nodes: download and build the stores while planning
+preprocessing:
+    blocking_download: true
